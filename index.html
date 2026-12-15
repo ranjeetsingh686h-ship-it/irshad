@@ -1,0 +1,1360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Irshad Alam | Resume Builder</title>
+<style>
+  :root{
+    --navy:#14244b; --navy-deep:#101a36; --blue:#244aa0; --cyan:#18a9ed;
+    --ink:#172033; --body:#3e4e68; --muted:#64738a; --line:#d9e2ed;
+    --sidebar:#f3f6fa; --paper:#ffffff; --danger:#b42318; --ok:#067647;
+    --app-bg:#eef2f7; --card:#ffffff; --card-line:#dbe3ee;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:var(--app-bg);
+    font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased;
+  }
+
+  /* ================= APP SHELL ================= */
+  .app-header{
+    position:sticky;top:0;z-index:50;
+    background:linear-gradient(112deg,#203d83 0%,#14244b 58%,#101a36 100%);
+    color:#fff;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+    box-shadow:0 2px 10px rgba(16,26,54,.25);
+  }
+  .app-header .logo{font-weight:800;font-size:15px;letter-spacing:.4px;white-space:nowrap;}
+  .app-header .logo span{color:#26b8ff;}
+  .tabs{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap;}
+  .tab-btn{
+    border:0;border-radius:6px;padding:9px 16px;font-size:13px;font-weight:700;
+    cursor:pointer;background:rgba(255,255,255,.12);color:#e6eefb;transition:background .15s;
+  }
+  .tab-btn:hover{background:rgba(255,255,255,.22);}
+  .tab-btn.active{background:#26b8ff;color:#0b1a33;}
+
+  .app-body{display:flex;height:calc(100vh - 52px);overflow:hidden;}
+  .pane{flex:1;min-width:0;overflow-y:auto;padding:16px;}
+  .pane-editor{background:var(--app-bg);}
+  .pane-preview{background:#dfe6ef;display:flex;flex-direction:column;align-items:center;gap:18px;padding:16px;}
+  .pane.hidden{display:none;}
+
+  /* ================= EDITOR UI ================= */
+  .editor-wrap{max-width:920px;margin:0 auto;display:flex;flex-direction:column;gap:14px;}
+  .card{
+    background:var(--card);border:1px solid var(--card-line);border-radius:10px;
+    box-shadow:0 1px 3px rgba(16,26,54,.06);overflow:hidden;
+  }
+  .card-head{
+    display:flex;align-items:center;gap:8px;padding:10px 14px;
+    background:#f7f9fc;border-bottom:1px solid var(--card-line);
+  }
+  .card-head h3{font-size:13.5px;font-weight:800;color:var(--navy);letter-spacing:.3px;text-transform:uppercase;}
+  .card-head .spacer{flex:1;}
+  .card-body{padding:14px;}
+
+  .field{margin-bottom:10px;}
+  .field:last-child{margin-bottom:0;}
+  .field label{display:block;font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:4px;letter-spacing:.2px;text-transform:uppercase;}
+  .field input[type="text"], .field input[type="email"], .field input[type="tel"], .field textarea{
+    width:100%;border:1px solid #cfd9e6;border-radius:6px;padding:9px 11px;
+    font-size:13.5px;font-family:inherit;color:var(--ink);background:#fff;
+    transition:border .15s, box-shadow .15s;
+  }
+  .field textarea{resize:vertical;min-height:70px;}
+  .field input:focus, .field textarea:focus{
+    outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(36,74,160,.12);
+  }
+
+  .btn{
+    border:0;border-radius:6px;padding:8px 13px;font-size:12.5px;font-weight:700;
+    cursor:pointer;background:var(--blue);color:#fff;transition:filter .15s;
+  }
+  .btn:hover{filter:brightness(1.08);}
+  .btn.ghost{background:#e6eef8;color:#1a3d7c;}
+  .btn.ghost:hover{background:#d3e2f5;}
+  .btn.danger{background:#fde8e6;color:var(--danger);}
+  .btn.danger:hover{background:#f9d3cf;}
+  .btn.ok{background:var(--ok);}
+  .btn.small{padding:5px 9px;font-size:11.5px;border-radius:5px;}
+  .btn:disabled{opacity:.45;cursor:not-allowed;filter:none;}
+
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+  .row .grow{flex:1;min-width:180px;}
+
+  .item{border:1px solid #e4ebf3;border-radius:8px;padding:10px;margin-bottom:10px;background:#fbfdff;}
+  .item-head{display:flex;align-items:center;gap:6px;margin-bottom:8px;}
+  .item-head .idx{font-size:11px;font-weight:800;color:#fff;background:var(--blue);border-radius:4px;padding:2px 7px;}
+  .item-head .spacer{flex:1;}
+  .item-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .item-grid .full{grid-column:1 / -1;}
+  .item-grid .field{margin-bottom:0;}
+
+  .points-list{margin-top:8px;display:flex;flex-direction:column;gap:6px;}
+  .point-row{display:flex;gap:6px;align-items:flex-start;}
+  .point-row textarea{
+    flex:1;min-height:38px;border:1px solid #cfd9e6;border-radius:6px;padding:6px 9px;
+    font-size:12.5px;font-family:inherit;resize:vertical;
+  }
+  .point-row textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(36,74,160,.12);}
+
+  .block-wrap{border:1px solid var(--card-line);border-radius:10px;background:#fff;overflow:hidden;margin-bottom:14px;}
+  .block-head{
+    display:flex;align-items:center;gap:8px;padding:8px 12px;background:#f7f9fc;
+    border-bottom:1px solid var(--card-line);flex-wrap:wrap;
+  }
+  .block-head .type-badge{
+    font-size:10.5px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;
+    background:#e6eef8;color:#1a3d7c;border-radius:4px;padding:2px 7px;
+  }
+  .block-head input.title-input{
+    flex:1;min-width:140px;border:1px solid #cfd9e6;border-radius:5px;padding:5px 8px;
+    font-size:12.5px;font-weight:800;text-transform:uppercase;color:var(--navy);font-family:inherit;
+  }
+  .block-head input.title-input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(36,74,160,.12);}
+  .block-body{padding:12px;}
+
+  .page-group{border:2px dashed #b9c8de;border-radius:12px;padding:12px;margin-bottom:16px;background:#fff;}
+  .page-group-head{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;}
+  .page-group-head .pg-title{font-size:13px;font-weight:800;color:var(--navy);}
+  .page-group-head .spacer{flex:1;}
+
+  .status-bar{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    background:#fff;border:1px solid var(--card-line);border-radius:10px;
+    padding:10px 14px;font-size:12.5px;color:var(--muted);
+    max-width:920px;margin:0 auto 14px;
+  }
+  .status-bar .dot{width:9px;height:9px;border-radius:50%;background:#16a34a;}
+  .status-bar .dot.err{background:#dc2626;}
+  .status-bar .dot.busy{background:#f59e0b;}
+
+  /* ---- Photo uploader (editor) ---- */
+  .photo-editor{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;}
+  .photo-editor .pframe{
+    width:96px;height:120px;border-radius:8px;border:2px solid #26b8ff;
+    background:#eef4fb;display:flex;align-items:center;justify-content:center;
+    overflow:hidden;color:#64738a;font-size:12px;flex-shrink:0;
+  }
+  .photo-editor .pframe img{width:100%;height:100%;object-fit:cover;display:block;}
+  .photo-editor .pcontrols{display:flex;flex-direction:column;gap:8px;flex:1;min-width:200px;}
+
+  /* ================= PREVIEW (A4 resume) ================= */
+  .resume-page{
+    width:210mm;height:297mm;background:#fff;position:relative;
+    box-shadow:0 6px 26px rgba(15,30,55,.18);overflow:hidden;
+    display:flex;flex-direction:column;flex-shrink:0;
+  }
+  .resume-page .page-shell{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;}
+
+  .r-hero{
+    background:linear-gradient(112deg,#203d83 0%,#14244b 58%,#101a36 100%);
+    color:#fff;padding:8mm 9mm 6mm;
+    display:grid;grid-template-columns:1fr 31mm;gap:9mm;align-items:center;flex-shrink:0;
+  }
+  .r-hero h1{font-size:24pt;line-height:1.08;letter-spacing:.7px;font-weight:800;color:#fff;margin-bottom:2.5mm;}
+  .r-hero .headline{font-size:11.4pt;line-height:1.35;font-weight:800;letter-spacing:.35px;color:#26b8ff;margin-bottom:2.5mm;}
+  .r-hero .intro{font-size:8.5pt;line-height:1.4;color:#e0e8f7;text-align:justify;}
+
+  .r-photo-wrap{text-align:center;}
+  .r-photo-frame{
+    width:31mm;height:39mm;margin:0 auto;display:flex;align-items:center;justify-content:center;
+    overflow:hidden;border:1.2mm solid #20b7f3;border-radius:2mm;background:#e9eef5;
+    color:#65748a;font-size:8pt;
+  }
+  .r-photo-frame img{width:100%;height:100%;object-fit:cover;display:block;}
+  .r-photo-placeholder{font-size:8pt;color:#65748a;}
+  .r-photo-name{margin-top:3px;color:#d9e8fa;font-size:7pt;}
+
+  .r-contact{
+    display:flex;flex-wrap:wrap;gap:2mm 7mm;padding:0 9mm 5mm;color:#e5edf9;
+    background:linear-gradient(112deg,#203d83,#101a36);font-size:9pt;flex-shrink:0;
+  }
+  .r-contact span{overflow-wrap:anywhere;}
+
+  .r-inner-head{
+    background:linear-gradient(112deg,#203d83 0%,#14244b 58%,#101a36 100%);
+    color:#fff;padding:6mm 9mm 5mm;display:flex;justify-content:space-between;
+    align-items:center;flex-shrink:0;
+  }
+  .r-inner-head .brand{font-size:10.5pt;font-weight:800;letter-spacing:.5px;}
+  .r-inner-head .pg{font-size:8.5pt;font-weight:700;color:#26b8ff;}
+
+  .r-content{flex:1;min-height:0;overflow:hidden;padding:6mm 9mm 4mm;display:flex;flex-direction:column;gap:4mm;}
+  .r-block{break-inside:avoid;}
+  .r-block h2{
+    margin:0 0 2.5mm;padding:0 0 1.8mm;color:var(--blue);
+    border-bottom:1.2px solid #2867ed;font-size:11.5pt;line-height:1.2;
+    font-weight:800;letter-spacing:.35px;text-transform:uppercase;
+  }
+  .r-block ul{margin:1mm 0 0;padding-left:4.5mm;}
+  .r-block li{margin:0 0 1mm;padding-left:.2mm;color:var(--body);font-size:9.3pt;}
+
+  .r-job{margin:0 0 4mm;padding:0 0 0 3mm;border-left:1.3px solid #9db4d4;break-inside:avoid;}
+  .r-job:last-child{margin-bottom:0;}
+  .r-job .job-heading{display:flex;justify-content:space-between;align-items:baseline;gap:3mm;flex-wrap:wrap;}
+  .r-job h3{font-size:9.8pt;color:#17233b;line-height:1.3;margin:0;}
+  .r-job .job-date{flex:0 0 auto;color:#1761dc;font-size:8.2pt;font-weight:700;}
+  .r-job .job-meta{margin:0 0 1.5mm;color:var(--muted);font-size:8.1pt;}
+  .r-job ul{margin:1.5mm 0 0;padding-left:4.5mm;}
+  .r-job li{margin-bottom:1.1mm;font-size:9.3pt;}
+
+  .r-edu-table{width:100%;border-collapse:collapse;font-size:8.5pt;}
+  .r-edu-table th,.r-edu-table td{padding:1.5mm 1.2mm;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;}
+  .r-edu-table th{width:38%;color:#263f73;font-weight:700;}
+
+  .r-details{display:flex;flex-direction:column;gap:1.5mm;color:var(--body);font-size:9.3pt;}
+  .r-details strong{color:#1d2b45;}
+
+  .r-declaration{margin-top:2mm;padding-top:3mm;border-top:1px solid var(--line);font-size:8.3pt;break-inside:avoid;}
+  .r-declaration .sig{margin-top:4mm;text-align:right;font-weight:800;color:var(--navy);}
+
+  .r-foot{
+    padding:3mm 9mm 4mm;border-top:1px solid var(--line);
+    display:flex;justify-content:space-between;align-items:center;
+    font-size:7.5pt;color:var(--muted);background:#fafcff;flex-shrink:0;
+  }
+  .r-foot .left{font-weight:600;color:var(--navy);}
+
+  .preview-scale-wrap{width:100%;display:flex;justify-content:center;}
+  .preview-scale-inner{transform-origin:top center;}
+
+  .toast{
+    position:fixed;bottom:18px;left:50%;transform:translateX(-50%);
+    background:#101a36;color:#fff;padding:10px 18px;border-radius:8px;
+    font-size:13px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.25);
+    opacity:0;pointer-events:none;transition:opacity .25s;z-index:999;
+  }
+  .toast.show{opacity:1;}
+
+  /* ================= PRINT ================= */
+  @page{size:A4 portrait;margin:0;}
+  @media print{
+    html,body{width:210mm;margin:0;padding:0;background:#fff;height:auto;}
+    .app-header,.pane-editor,.status-bar,.toast,.no-print{display:none !important;}
+    .app-body{display:block;height:auto;overflow:visible;}
+    .pane-preview{display:block;padding:0;background:#fff;overflow:visible;}
+    .preview-scale-inner{transform:none !important;}
+    .resume-page{
+      width:210mm;height:297mm;margin:0;box-shadow:none;overflow:hidden;
+      page-break-after:always;break-after:page;position:relative;
+    }
+    .resume-page:last-child{page-break-after:auto;break-after:auto;}
+    body{font-size:8.8pt;print-color-adjust:exact;-webkit-print-color-adjust:exact;}
+    a{color:inherit;text-decoration:none;}
+  }
+
+  /* ================= MOBILE ================= */
+  @media (max-width:860px){
+    .app-header{padding:8px 10px;}
+    .app-header .logo{font-size:13px;}
+    .tab-btn{padding:7px 11px;font-size:12px;}
+    .app-body{height:auto;min-height:calc(100vh - 48px);flex-direction:column;overflow:visible;}
+    .pane{overflow:visible;padding:10px;}
+    .pane-preview{padding:10px;background:#dfe6ef;}
+    .resume-page{width:100%;height:auto;min-height:0;overflow:visible;}
+    .resume-page .page-shell{overflow:visible;}
+    .r-content{overflow:visible;padding:14px;}
+    .r-hero{grid-template-columns:1fr 86px;gap:12px;padding:16px 14px 12px;}
+    .r-hero h1{font-size:20px;}
+    .r-hero .headline{font-size:10px;}
+    .r-hero .intro{font-size:8.5px;}
+    .r-photo-frame{width:86px;height:108px;}
+    .r-contact{padding:0 14px 14px;font-size:8.5px;}
+    .r-inner-head{padding:12px 14px;flex-wrap:wrap;gap:4px;}
+    .r-foot{padding:10px 14px;font-size:7px;flex-wrap:wrap;gap:4px;}
+    .item-grid{grid-template-columns:1fr;}
+    .block-head input.title-input{min-width:0;flex:1 1 100%;}
+    .preview-scale-inner{transform:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= APP HEADER ================= -->
+<header class="app-header">
+  <div class="logo">IRSHAD <span>RESUME BUILDER</span></div>
+  <div class="tabs">
+    <button class="tab-btn active" id="tabEditor" type="button">✏️ Editor</button>
+    <button class="tab-btn" id="tabPreview" type="button">👁️ Preview</button>
+  </div>
+</header>
+
+<div class="app-body">
+
+  <!-- ================= EDITOR PANE ================= -->
+  <main class="pane pane-editor" id="paneEditor">
+    <div class="status-bar" id="statusBar">
+      <span class="dot" id="statusDot"></span>
+      <span id="statusText">Ready</span>
+      <span style="flex:1"></span>
+      <button class="btn small" id="btnSave" type="button">💾 Save to Supabase</button>
+      <button class="btn small ghost" id="btnReload" type="button">↻ Reload</button>
+      <button class="btn small ghost" id="btnPrintTop" type="button">⬇ Download PDF</button>
+    </div>
+
+    <div class="editor-wrap" id="editorWrap">
+      <!-- Meta card -->
+      <div class="card">
+        <div class="card-head"><h3>Personal Info</h3></div>
+        <div class="card-body">
+          <div class="field"><label>Full Name</label>
+            <input type="text" id="metaName" />
+          </div>
+          <div class="field"><label>Title / Headline</label>
+            <input type="text" id="metaTitle" />
+          </div>
+          <div class="row">
+            <div class="field grow"><label>Phone</label>
+              <input type="text" id="metaPhone" />
+            </div>
+            <div class="field grow"><label>Email</label>
+              <input type="email" id="metaEmail" />
+            </div>
+          </div>
+          <div class="field"><label>Professional Summary</label>
+            <textarea id="metaSummary" rows="4"></textarea>
+          </div>
+          <div class="field"><label>Declaration</label>
+            <textarea id="metaDeclaration" rows="2"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Photo card -->
+      <div class="card">
+        <div class="card-head"><h3>Profile Photo</h3><span class="spacer"></span></div>
+        <div class="card-body">
+          <div class="photo-editor">
+            <div class="pframe" id="photoFrame">
+              <span id="photoPlaceholder">No Photo</span>
+              <img id="photoPreview" alt="Profile photo" style="display:none" />
+            </div>
+            <div class="pcontrols">
+              <input type="file" id="photoInput" accept="image/jpeg,image/png,image/webp" style="display:none" />
+              <div class="row">
+                <button class="btn small" id="btnPhotoUpload" type="button">📷 Upload Photo</button>
+                <button class="btn small danger" id="btnPhotoRemove" type="button">✕ Remove Photo</button>
+              </div>
+              <small style="color:var(--muted);font-size:11.5px;line-height:1.4;">
+                JPG / PNG / WEBP. Photo is saved to Supabase together with the resume and restored on reload.
+              </small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pages list rendered by JS -->
+      <div id="pagesContainer"></div>
+
+      <!-- Add page -->
+      <div class="row" style="justify-content:center;">
+        <button class="btn ok" id="btnAddPage" type="button">＋ Add New Page</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ================= PREVIEW PANE ================= -->
+  <main class="pane pane-preview hidden" id="panePreview">
+    <div class="preview-scale-wrap" id="previewWrap">
+      <div class="preview-scale-inner" id="previewInner"></div>
+    </div>
+  </main>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============================================================
+     SUPABASE CONFIG
+     ============================================================ */
+  const SUPABASE_URL = "https://oflvqvulshpkgbdolqnz.supabase.co";
+  const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9mbHZxdnVsc2hwa2diZG9scW56Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMTg2MTUsImV4cCI6MjExMjg5NDYxNX0.2Mx4f4xE-oW7XSGqL__9NJcd9D4AKt5RlMoKMVkPUyM";
+  const TABLE = "resumes";
+  const SLUG  = "irshad-alam";
+
+  /* ============================================================
+     STATE
+     ============================================================ */
+  let state = null;        // { meta:{...}, pages:[...] }
+  let photoData = "";      // base64 data URL
+  let saveTimer = null;
+  let dirty = false;
+
+  /* ============================================================
+     DEFAULT (Irshad) – matches SQL seed
+     ============================================================ */
+  const DEFAULT = {
+    meta: {
+      name: "IRSHAD ALAM",
+      title: "Electrical Engineer",
+      phone: "+91 7202055759, 7309455759",
+      email: "iqraali9696@gmail.com",
+      summary: "Electrical Engineer with 4+ years of site experience in infrastructure and public projects valued at INR 1200 + 600 CR at Yasho Industries Limited and Mundra Petrochem Limited. Good handle on interpersonal relationships and ability to work in a team. Trained in AutoCAD Electrical 3D, SCADA and Python, combining practical construction knowledge with a focus on efficient execution.",
+      declaration: "I do hereby declare that the above information is true to the best of my knowledge."
+    },
+    pages: [
+      {
+        id: "p1",
+        blocks: [
+          { id:"b1", type:"skills", title:"CORE SKILLS", items:[
+            "Circuit Design & Analysis",
+            "Analytical Troubleshooting and Diagnostics",
+            "Project & Team Coordination",
+            "Control System & Automation",
+            "Technical Communication",
+            "Testing, Troubleshooting & Safety",
+            "System Programming, PLC, SCADA",
+            "Equipment Installation",
+            "Site Inspections"
+          ]},
+          { id:"b2", type:"education", title:"EDUCATION", items:[
+            { degree:"Diploma in Electrical Engineering", institute:"R.R. Institute of Modern Polytechnic, Lucknow, U.P.", year:"2016–2019", score:"74%" },
+            { degree:"B.Tech in Electrical Engineering", institute:"Bansal Institute of Engineering and Technology, Lucknow, U.P.", year:"2019–2022", score:"78%" }
+          ]},
+          { id:"b3", type:"experience", title:"PROFESSIONAL EXPERIENCE", items:[
+            { company:"Vedansh Infra Solution Private Limited", role:"Site Engineer",
+              project:"Mundra Petrochem Limited – Green PVC Project (Client: Adani)",
+              location:"Mundra, Gujarat", duration:"01.09.2025 – Present",
+              points:[
+                "Panel base frame erection, panel erection and testing.",
+                "LT and HT IR testing.",
+                "Cable tray support and cable tray erection.",
+                "Lighting circuit control and motor power circuit control.",
+                "Attending breakdown conditions and safety precautions.",
+                "Cable size calculation and LOTO safety.",
+                "Motor healthiness checkup and LLF of motors.",
+                "Transformer erection and load calculation.",
+                "DCS panel powering, instrument installation, RIO powering.",
+                "Signal communication and loop testing.",
+                "Cabling and making tray ways for branching.",
+                "Calibration and range process, overview and diagnosis.",
+                "Instrument installation and execution.",
+                "Earthing of panels, troubleshooting and repairing system/equipment.",
+                "Reporting and documentation."
+              ]},
+            { company:"Industrial Technical Services", role:"Site Engineer",
+              project:"IOCL Gujarat Refinery, Vadodara – Lupec WP 11 (Client: Bridge and Roof Company India Limited)",
+              location:"Vadodara, Gujarat", duration:"04.04.2026 – 28.08.2026",
+              points:[
+                "Electrical equipment grounding, grid test and reports.",
+                "Planning for cable laying and perforated tray work.",
+                "Checking and testing all types of electrical equipment.",
+                "Power cable and signal cable laying design.",
+                "Lighting work and motor power termination, operation and status check with reports.",
+                "Instrument signal cabling and powering.",
+                "Control wiring."
+              ]},
+            { company:"Galaxy IEC India Private Limited", role:"Site Engineer (Project & Maintenance Department)",
+              project:"Yasho Industries Limited (Contract Basis)",
+              location:"Pakhajan Village, Dahej", duration:"28.04.2022 – 25.03.2026",
+              points:[
+                "PCC, IMCC, MCC and DCS panel installation and busbar tightness testing.",
+                "Electrical equipment grounding and earth pit grid test and reports.",
+                "Planning for cable laying and perforated tray work.",
+                "Checking and testing all types of electrical equipment.",
+                "Power cable and signal cable laying design.",
+                "Lighting work and motor power termination, operation and status check with reports.",
+                "Instrument signal cabling and powering.",
+                "Attending preventive maintenance."
+              ]}
+          ]},
+          { id:"b4", type:"personal", title:"PERSONAL DETAILS", items:[
+            { label:"DOB", value:"01/07/2000" },
+            { label:"Gender", value:"Male" },
+            { label:"Father Name", value:"Bishmillah Khan" },
+            { label:"Marital Status", value:"Single" },
+            { label:"Religion", value:"Islam" },
+            { label:"Languages", value:"Urdu, Hindi, English (Fluent)" },
+            { label:"Current Address", value:"Mundra, Near Bus Station, Hanuman Colony" },
+            { label:"Permanent Address", value:"Tamkuhi Road, Azadnagar, Seorahi" }
+          ]}
+        ]
+      }
+    ]
+  };
+
+  /* ============================================================
+     HELPERS
+     ============================================================ */
+  const $ = id => document.getElementById(id);
+  const uid = () => "id" + Math.random().toString(36).slice(2,9);
+
+  function toast(msg, ms=2200){
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._t);
+    t._t = setTimeout(()=>t.classList.remove("show"), ms);
+  }
+  function setStatus(msg, kind="ok"){
+    $("statusText").textContent = msg;
+    const dot = $("statusDot");
+    dot.className = "dot " + (kind==="err"?"err":kind==="busy"?"busy":"");
+  }
+  function deepClone(o){ return JSON.parse(JSON.stringify(o)); }
+  function escapeAttr(v){ return String(v??"").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+  function escapeText(v){ return String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+  /* ============================================================
+     NORMALIZE DATA (backward compat + new schema)
+     ============================================================ */
+  function normalize(raw){
+    if(!raw || typeof raw !== "object") return deepClone(DEFAULT);
+    // Old flat schema -> convert
+    if(raw.name && raw.skills && raw.experience && !raw.pages){
+      const blocks = [];
+      if(Array.isArray(raw.skills)){
+        blocks.push({ id:uid(), type:"skills", title:"CORE SKILLS", items: raw.skills.slice() });
+      }
+      if(Array.isArray(raw.education)){
+        blocks.push({ id:uid(), type:"education", title:"EDUCATION", items: raw.education.map(e=>({
+          degree:e.degree||"", institute:e.institute||"", year:e.year||"", score:e.score||""
+        }))});
+      }
+      if(Array.isArray(raw.experience)){
+        blocks.push({ id:uid(), type:"experience", title:"PROFESSIONAL EXPERIENCE",
+          items: raw.experience.map(x=>({
+            company:x.company||"", role:x.role||"", project:x.project||"",
+            location:x.location||"", duration:x.duration||"",
+            points:Array.isArray(x.points)?x.points.slice():[]
+          }))
+        });
+      }
+      if(raw.personal){
+        const items = Object.keys(raw.personal).map(k=>({
+          label: prettyLabel(k), value: String(raw.personal[k]??"")
+        }));
+        blocks.push({ id:uid(), type:"personal", title:"PERSONAL DETAILS", items });
+      }
+      return {
+        meta: {
+          name: raw.name||"", title: raw.title||"",
+          phone: raw.phone||"", email: raw.email||"",
+          summary: raw.summary||"",
+          declaration: raw.declaration||"I do hereby declare that the above information is true to the best of my knowledge."
+        },
+        pages: [ { id:uid(), blocks } ]
+      };
+    }
+    // New schema
+    const meta = Object.assign({
+      name:"", title:"", phone:"", email:"", summary:"",
+      declaration:"I do hereby declare that the above information is true to the best of my knowledge."
+    }, raw.meta || {});
+    const pages = Array.isArray(raw.pages) && raw.pages.length
+      ? raw.pages.map(p => ({
+          id: p.id || uid(),
+          blocks: Array.isArray(p.blocks) ? p.blocks.map(normalizeBlock) : []
+        }))
+      : [{ id:uid(), blocks: [] }];
+    return { meta, pages };
+  }
+
+  function normalizeBlock(b){
+    b = b || {};
+    const type = b.type || "custom";
+    const out = { id: b.id || uid(), type, title: b.title || "" };
+    if(type === "skills" || type === "custom"){
+      out.items = Array.isArray(b.items) ? b.items.map(String) : [];
+    } else if(type === "education"){
+      out.items = Array.isArray(b.items) ? b.items.map(e=>({
+        degree:e.degree||"", institute:e.institute||"", year:e.year||"", score:e.score||""
+      })) : [];
+    } else if(type === "experience"){
+      out.items = Array.isArray(b.items) ? b.items.map(x=>({
+        company:x.company||"", role:x.role||"", project:x.project||"",
+        location:x.location||"", duration:x.duration||"",
+        points:Array.isArray(x.points)?x.points.map(String):[]
+      })) : [];
+    } else if(type === "personal"){
+      out.items = Array.isArray(b.items) ? b.items.map(p=>({
+        label:p.label||"", value:p.value||""
+      })) : [];
+    }
+    return out;
+  }
+
+  function prettyLabel(k){
+    return String(k).replace(/_/g," ").replace(/\b\w/g, c=>c.toUpperCase());
+  }
+
+  /* ============================================================
+     SUPABASE REST
+     ============================================================ */
+  async function sbFetch(path, opts){
+    const res = await fetch(SUPABASE_URL + "/rest/v1/" + path, {
+      ...opts,
+      headers: {
+        "apikey": SUPABASE_ANON_KEY,
+        "Authorization": "Bearer " + SUPABASE_ANON_KEY,
+        "Content-Type": "application/json",
+        "Prefer": "return=representation",
+        ...(opts && opts.headers ? opts.headers : {})
+      }
+    });
+    const text = await res.text();
+    let json = null;
+    try { json = text ? JSON.parse(text) : null; } catch(e){ json = text; }
+    if(!res.ok){
+      throw new Error((json && json.message) ? json.message : ("HTTP " + res.status));
+    }
+    return json;
+  }
+
+  async function loadFromSupabase(){
+    setStatus("Loading from Supabase…", "busy");
+    try {
+      const rows = await sbFetch(`${TABLE}?slug=eq.${encodeURIComponent(SLUG)}&select=*`, { method:"GET" });
+      if(Array.isArray(rows) && rows.length && rows[0].data){
+        state = normalize(rows[0].data);
+        photoData = rows[0].photo_data || "";
+        setStatus("Loaded from Supabase ✓");
+      } else {
+        state = deepClone(DEFAULT);
+        photoData = "";
+        setStatus("No saved row – using default resume");
+      }
+    } catch(err){
+      console.error(err);
+      state = deepClone(DEFAULT);
+      photoData = "";
+      setStatus("Load failed – using default (" + err.message + ")", "err");
+    }
+    dirty = false;
+    renderEditor();
+    renderPhoto();
+    renderPreview();
+  }
+
+  async function saveToSupabase(silent=false){
+    if(!state) return;
+    setStatus("Saving…", "busy");
+    const payload = {
+      slug: SLUG,
+      owner_name: state.meta.name || "Irshad Alam",
+      title: state.meta.title || "Electrical Engineer",
+      photo_data: photoData || null,
+      data: state
+    };
+    try {
+      const existing = await sbFetch(`${TABLE}?slug=eq.${encodeURIComponent(SLUG)}&select=id`, { method:"GET" });
+      if(Array.isArray(existing) && existing.length){
+        await sbFetch(`${TABLE}?slug=eq.${encodeURIComponent(SLUG)}`,
+          { method:"PATCH", body: JSON.stringify(payload) });
+      } else {
+        await sbFetch(`${TABLE}`, { method:"POST", body: JSON.stringify(payload) });
+      }
+      dirty = false;
+      setStatus("Saved ✓ " + new Date().toLocaleTimeString());
+      if(!silent) toast("Saved to Supabase ✓ (photo included)");
+    } catch(err){
+      console.error(err);
+      setStatus("Save failed: " + err.message, "err");
+      if(!silent) toast("Save failed: " + err.message, 3200);
+    }
+  }
+
+  function scheduleAutoSave(){
+    dirty = true;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(()=> saveToSupabase(true), 1500);
+  }
+
+  /* ============================================================
+     TABS
+     ============================================================ */
+  $("tabEditor").addEventListener("click", ()=> switchTab("editor"));
+  $("tabPreview").addEventListener("click", ()=> switchTab("preview"));
+  function switchTab(tab){
+    const isEditor = tab === "editor";
+    $("tabEditor").classList.toggle("active", isEditor);
+    $("tabPreview").classList.toggle("active", !isEditor);
+    $("paneEditor").classList.toggle("hidden", !isEditor);
+    $("panePreview").classList.toggle("hidden", isEditor);
+    if(!isEditor) renderPreview();
+  }
+
+  /* ============================================================
+     PHOTO HANDLING
+     ============================================================ */
+  function renderPhoto(){
+    const img = $("photoPreview");
+    const ph = $("photoPlaceholder");
+    if(photoData){
+      img.src = photoData;
+      img.style.display = "block";
+      ph.style.display = "none";
+    } else {
+      img.removeAttribute("src");
+      img.style.display = "none";
+      ph.style.display = "inline";
+    }
+  }
+
+  $("btnPhotoUpload").addEventListener("click", ()=> $("photoInput").click());
+  $("photoFrame").addEventListener("click", ()=> $("photoInput").click());
+
+  $("photoInput").addEventListener("change", function(){
+    const file = this.files && this.files[0];
+    if(!file) return;
+    if(!["image/jpeg","image/png","image/webp"].includes(file.type)){
+      toast("Please choose a JPG, PNG or WEBP image");
+      this.value = "";
+      return;
+    }
+    // Limit file size to ~3MB to keep base64 row reasonable
+    if(file.size > 3 * 1024 * 1024){
+      toast("Image too large (max 3MB). Please compress and retry.", 3200);
+      this.value = "";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (ev)=>{
+      photoData = ev.target.result;
+      renderPhoto();
+      renderPreview();
+      scheduleAutoSave();
+      toast("Photo added – will be saved automatically");
+    };
+    reader.readAsDataURL(file);
+  });
+
+  $("btnPhotoRemove").addEventListener("click", ()=>{
+    photoData = "";
+    renderPhoto();
+    renderPreview();
+    scheduleAutoSave();
+    toast("Photo removed");
+  });
+
+  /* ============================================================
+     EDITOR RENDERING
+     ============================================================ */
+  function renderEditor(){
+    if(!state) return;
+    $("metaName").value = state.meta.name || "";
+    $("metaTitle").value = state.meta.title || "";
+    $("metaPhone").value = state.meta.phone || "";
+    $("metaEmail").value = state.meta.email || "";
+    $("metaSummary").value = state.meta.summary || "";
+    $("metaDeclaration").value = state.meta.declaration || "";
+
+    const wrap = $("pagesContainer");
+    wrap.innerHTML = "";
+    state.pages.forEach((page, pIdx)=>{
+      const pg = document.createElement("div");
+      pg.className = "page-group";
+      pg.dataset.pageIdx = pIdx;
+
+      const head = document.createElement("div");
+      head.className = "page-group-head";
+      head.innerHTML = `
+        <span class="pg-title">Page ${pIdx+1}</span>
+        <span class="spacer"></span>
+        <button class="btn small ghost" data-pg-act="up"   data-pg-idx="${pIdx}" ${pIdx===0?"disabled":""}>↑ Move Up</button>
+        <button class="btn small ghost" data-pg-act="down" data-pg-idx="${pIdx}" ${pIdx===state.pages.length-1?"disabled":""}>↓ Move Down</button>
+        <button class="btn small danger" data-pg-act="del" data-pg-idx="${pIdx}" ${state.pages.length<=1?"disabled":""}>Delete Page</button>
+      `;
+      pg.appendChild(head);
+
+      page.blocks.forEach((block, bIdx)=>{
+        pg.appendChild(buildBlockEditor(block, pIdx, bIdx));
+      });
+
+      const addRow = document.createElement("div");
+      addRow.className = "row";
+      addRow.style.marginTop = "8px";
+      addRow.innerHTML = `<button class="btn small" data-add-block="${pIdx}">＋ Add Section to Page ${pIdx+1}</button>`;
+      pg.appendChild(addRow);
+
+      wrap.appendChild(pg);
+    });
+  }
+
+  function buildBlockEditor(block, pIdx, bIdx){
+    const wrap = document.createElement("div");
+    wrap.className = "block-wrap";
+    wrap.dataset.blockId = block.id;
+
+    const head = document.createElement("div");
+    head.className = "block-head";
+    head.innerHTML = `
+      <span class="type-badge">${block.type}</span>
+      <input class="title-input" type="text" value="${escapeAttr(block.title)}" data-block-title="${pIdx}:${bIdx}" placeholder="Section Title" />
+      <button class="btn small ghost" data-blk-act="up"   data-pg-idx="${pIdx}" data-blk-idx="${bIdx}" ${bIdx===0?"disabled":""}>↑</button>
+      <button class="btn small ghost" data-blk-act="down" data-pg-idx="${pIdx}" data-blk-idx="${bIdx}" ${bIdx===state.pages[pIdx].blocks.length-1?"disabled":""}>↓</button>
+      <button class="btn small danger" data-blk-act="del" data-pg-idx="${pIdx}" data-blk-idx="${bIdx}">Delete Section</button>
+    `;
+    wrap.appendChild(head);
+
+    const body = document.createElement("div");
+    body.className = "block-body";
+
+    if(block.type === "skills" || block.type === "custom"){
+      body.appendChild(buildStringListEditor(block, pIdx, bIdx, "Item"));
+    } else if(block.type === "education"){
+      body.appendChild(buildEducationEditor(block, pIdx, bIdx));
+    } else if(block.type === "experience"){
+      body.appendChild(buildExperienceEditor(block, pIdx, bIdx));
+    } else if(block.type === "personal"){
+      body.appendChild(buildPersonalEditor(block, pIdx, bIdx));
+    } else {
+      body.appendChild(buildStringListEditor(block, pIdx, bIdx, "Item"));
+    }
+
+    wrap.appendChild(body);
+    return wrap;
+  }
+
+  function buildStringListEditor(block, pIdx, bIdx, labelSingular){
+    const wrap = document.createElement("div");
+    block.items = block.items || [];
+    block.items.forEach((val, iIdx)=>{
+      const row = document.createElement("div");
+      row.className = "point-row";
+      row.innerHTML = `
+        <textarea data-str-idx="${iIdx}" data-pg="${pIdx}" data-blk="${bIdx}" placeholder="${labelSingular} text">${escapeText(val)}</textarea>
+        <button class="btn small ghost" data-str-act="up" data-pg="${pIdx}" data-blk="${bIdx}" data-idx="${iIdx}" ${iIdx===0?"disabled":""}>↑</button>
+        <button class="btn small ghost" data-str-act="down" data-pg="${pIdx}" data-blk="${bIdx}" data-idx="${iIdx}" ${iIdx===block.items.length-1?"disabled":""}>↓</button>
+        <button class="btn small danger" data-str-act="del" data-pg="${pIdx}" data-blk="${bIdx}" data-idx="${iIdx}">✕</button>
+      `;
+      wrap.appendChild(row);
+    });
+    const add = document.createElement("button");
+    add.className = "btn small";
+    add.type = "button";
+    add.textContent = "＋ Add " + labelSingular;
+    add.dataset.strAct = "add";
+    add.dataset.pg = pIdx;
+    add.dataset.blk = bIdx;
+    wrap.appendChild(add);
+    return wrap;
+  }
+
+  function buildEducationEditor(block, pIdx, bIdx){
+    const wrap = document.createElement("div");
+    block.items = block.items || [];
+    block.items.forEach((edu, iIdx)=>{
+      const card = document.createElement("div");
+      card.className = "item";
+      card.innerHTML = `
+        <div class="item-head">
+          <span class="idx">#${iIdx+1}</span>
+          <span class="spacer"></span>
+          <button class="btn small ghost" data-edu-act="up"   data-pg="${pIdx}" data-blk="${bIdx}" data-idx="${iIdx}" ${iIdx===0?"disabled":""}>↑</button>
+          <button class="btn small ghost" data-edu-act="down" data-pg="${pIdx}" data-blk="${bIdx}" data-idx="${iIdx}" ${iIdx===block.items.length-1?"disabled":""}>↓</button>
+          <button class="btn small danger" data-edu-act="del" data-pg="${pIdx}" data-blk="${bIdx}" data-idx="${iIdx}">Delete</button>
+        </div>
+        <div class="item-grid">
+          <div class="field"><label>Degree</label>
+            <input type="text" data-edu-field="degree" data-pg="${pIdx}" data-blk="${bIdx}" data-idx="${iIdx}" value="${escapeAttr(edu.degree)}" />
+          </div>
+          <div class="field"><label>Year</label>
+            <input type="text" data-edu-field="year" data-pg="${pIdx}" data-blk="${bIdx}" data-idx="${iIdx}" value="${escapeAttr(edu.year)}" />
+          </div>
+          <div class="field full"><label>Institute</label>
+            <input type="text" data-edu-field="institute" data-pg="${pIdx}" data-blk="${bIdx}" data-idx="${iIdx}" value="${escapeAttr(edu.institute)}" />
+          </div>
+          <div class="field"><label>Score</label>
+            <input type="text" data-edu-field="score" data-pg="${pIdx}" data-blk="${bIdx}" data-idx="${iIdx}" value="${escapeAttr(edu.score)}" />
+          </div>
+        </div>
+      `;
+      wrap.appendChild(card);
+    });
+    const add = document.createElement("button");
+    add.className = "btn small";
+    add.type = "button";
+    add.textContent = "＋ Add Education";
+    add.dataset.eduAct = "add";
+    add.dataset.pg = pIdx;
+    add.dataset.blk = bIdx;
+    wrap.appendChild(add);
+    return wrap;
+  }
+
+  function buildExperienceEditor(block, pIdx, bIdx){
+    const wrap = document.createElement("div");
+    block.items = block.items || [];
+    block.items.forEach((exp, iIdx)=>{
+      const card = document.createElement("div");
+      card.className = "item";
+      const pts = (exp.points||[]).map((pt, pI)=>`
+        <div class="point-row">
+          <textarea data-exp-point data-pg="${pIdx}" data-blk="${bIdx}" data-idx="${iIdx}" data-pidx="${pI}">${escapeText(pt)}</textarea>
+          <button class="btn small ghost" data-exp-pt-act="up"   data-pg="${pIdx}" data-blk="${bIdx}" data-idx="${iIdx}" data-pidx="${pI}" ${pI===0?"disabled":""}>↑</button>
+          <button class="btn small ghost" data-exp-pt-act="down" data-pg="${pIdx}" data-blk="${bIdx}" data-idx="${iIdx}" data-pidx="${pI}" ${pI===exp.points.length-1?"disabled":""}>↓</button>
+          <button class="btn small danger" data-exp-pt-act="del" data-pg="${pIdx}" data-blk="${bIdx}" data-idx="${iIdx}" data-pidx="${pI}">✕</button>
+        </div>
+      `).join("");
+
+      card.innerHTML = `
+        <div class="item-head">
+          <span class="idx">#${iIdx+1}</span>
+          <span class="spacer"></span>
+          <button class="btn small ghost" data-exp-act="up"   data-pg="${pIdx}" data-blk="${bIdx}" data-idx="${iIdx}" ${iIdx===0?"disabled":""}>↑</button>
+          <button class="btn small ghost" data-exp-act="down" data-pg="${pIdx}" data-blk="${bIdx}" data-idx="${iIdx}" ${iIdx===block.items.length-1?"disabled":""}>↓</button>
+          <button class="btn small danger" data-exp-act="del" data-pg="${pIdx}" data-blk="${bIdx}" data-idx="${iIdx}">Delete</button>
+        </div>
+        <div class="item-grid">
+          <div class="field"><label>Role</label>
+            <input type="text" data-exp-field="role" data-pg="${pIdx}" data-blk="${bIdx}" data-idx="${iIdx}" value="${escapeAttr(exp.role)}" />
+          </div>
+          <div class="field"><label>Company</label>
+            <input type="text" data-exp-field="company" data-pg="${pIdx}" data-blk="${bIdx}" data-idx="${iIdx}" value="${escapeAttr(exp.company)}" />
+          </div>
+          <div class="field"><label>Duration</label>
+            <input type="text" data-exp-field="duration" data-pg="${pIdx}" data-blk="${bIdx}" data-idx="${iIdx}" value="${escapeAttr(exp.duration)}" />
+          </div>
+          <div class="field"><label>Location</label>
+            <input type="text" data-exp-field="location" data-pg="${pIdx}" data-blk="${bIdx}" data-idx="${iIdx}" value="${escapeAttr(exp.location)}" />
+          </div>
+          <div class="field full"><label>Project</label>
+            <input type="text" data-exp-field="project" data-pg="${pIdx}" data-blk="${bIdx}" data-idx="${iIdx}" value="${escapeAttr(exp.project)}" />
+          </div>
+        </div>
+        <div class="field" style="margin-top:8px;"><label>Responsibilities / Points</label>
+          <div class="points-list">${pts}</div>
+          <button class="btn small" type="button" data-exp-pt-act="add" data-pg="${pIdx}" data-blk="${bIdx}" data-idx="${iIdx}">＋ Add Point</button>
+        </div>
+      `;
+      wrap.appendChild(card);
+    });
+    const add = document.createElement("button");
+    add.className = "btn small";
+    add.type = "button";
+    add.textContent = "＋ Add Experience";
+    add.dataset.expAct = "add";
+    add.dataset.pg = pIdx;
+    add.dataset.blk = bIdx;
+    wrap.appendChild(add);
+    return wrap;
+  }
+
+  function buildPersonalEditor(block, pIdx, bIdx){
+    const wrap = document.createElement("div");
+    block.items = block.items || [];
+    block.items.forEach((p, iIdx)=>{
+      const row = document.createElement("div");
+      row.className = "item-grid";
+      row.style.marginBottom = "8px";
+      row.innerHTML = `
+        <div class="field"><label>Label</label>
+          <input type="text" data-per-field="label" data-pg="${pIdx}" data-blk="${bIdx}" data-idx="${iIdx}" value="${escapeAttr(p.label)}" />
+        </div>
+        <div class="field"><label>Value</label>
+          <input type="text" data-per-field="value" data-pg="${pIdx}" data-blk="${bIdx}" data-idx="${iIdx}" value="${escapeAttr(p.value)}" />
+        </div>
+        <div class="field full">
+          <div class="row">
+            <button class="btn small ghost" data-per-act="up"   data-pg="${pIdx}" data-blk="${bIdx}" data-idx="${iIdx}" ${iIdx===0?"disabled":""}>↑ Move Up</button>
+            <button class="btn small ghost" data-per-act="down" data-pg="${pIdx}" data-blk="${bIdx}" data-idx="${iIdx}" ${iIdx===block.items.length-1?"disabled":""}>↓ Move Down</button>
+            <button class="btn small danger" data-per-act="del" data-pg="${pIdx}" data-blk="${bIdx}" data-idx="${iIdx}">Delete</button>
+          </div>
+        </div>
+      `;
+      wrap.appendChild(row);
+    });
+    const add = document.createElement("button");
+    add.className = "btn small";
+    add.type = "button";
+    add.textContent = "＋ Add Detail";
+    add.dataset.perAct = "add";
+    add.dataset.pg = pIdx;
+    add.dataset.blk = bIdx;
+    wrap.appendChild(add);
+    return wrap;
+  }
+
+  /* ============================================================
+     EDITOR INPUT EVENTS
+     ============================================================ */
+  document.addEventListener("input", function(e){
+    if(!state) return;
+    const el = e.target;
+    if(!el.dataset && !el.id) return;
+
+    if(el.id === "metaName"){ state.meta.name = el.value; scheduleAutoSave(); renderPreview(); return; }
+    if(el.id === "metaTitle"){ state.meta.title = el.value; scheduleAutoSave(); renderPreview(); return; }
+    if(el.id === "metaPhone"){ state.meta.phone = el.value; scheduleAutoSave(); renderPreview(); return; }
+    if(el.id === "metaEmail"){ state.meta.email = el.value; scheduleAutoSave(); renderPreview(); return; }
+    if(el.id === "metaSummary"){ state.meta.summary = el.value; scheduleAutoSave(); renderPreview(); return; }
+    if(el.id === "metaDeclaration"){ state.meta.declaration = el.value; scheduleAutoSave(); renderPreview(); return; }
+
+    if(el.dataset.blockTitle !== undefined){
+      const [p,b] = el.dataset.blockTitle.split(":").map(Number);
+      state.pages[p].blocks[b].title = el.value;
+      scheduleAutoSave(); renderPreview(); return;
+    }
+    if(el.dataset.strIdx !== undefined){
+      const p = +el.dataset.pg, b = +el.dataset.blk, i = +el.dataset.strIdx;
+      state.pages[p].blocks[b].items[i] = el.value;
+      scheduleAutoSave(); renderPreview(); return;
+    }
+    if(el.dataset.eduField !== undefined){
+      const p = +el.dataset.pg, b = +el.dataset.blk, i = +el.dataset.idx, f = el.dataset.eduField;
+      state.pages[p].blocks[b].items[i][f] = el.value;
+      scheduleAutoSave(); renderPreview(); return;
+    }
+    if(el.dataset.expField !== undefined){
+      const p = +el.dataset.pg, b = +el.dataset.blk, i = +el.dataset.idx, f = el.dataset.expField;
+      state.pages[p].blocks[b].items[i][f] = el.value;
+      scheduleAutoSave(); renderPreview(); return;
+    }
+    if(el.hasAttribute("data-exp-point")){
+      const p = +el.dataset.pg, b = +el.dataset.blk, i = +el.dataset.idx, pi = +el.dataset.pidx;
+      state.pages[p].blocks[b].items[i].points[pi] = el.value;
+      scheduleAutoSave(); renderPreview(); return;
+    }
+    if(el.dataset.perField !== undefined){
+      const p = +el.dataset.pg, b = +el.dataset.blk, i = +el.dataset.idx, f = el.dataset.perField;
+      state.pages[p].blocks[b].items[i][f] = el.value;
+      scheduleAutoSave(); renderPreview(); return;
+    }
+  });
+
+  /* ============================================================
+     EDITOR CLICK EVENTS
+     ============================================================ */
+  document.addEventListener("click", function(e){
+    if(!state) return;
+    const btn = e.target.closest("button");
+    if(!btn) return;
+
+    if(btn.dataset.pgAct){
+      const p = +btn.dataset.pgIdx, act = btn.dataset.pgAct;
+      if(act === "del"){
+        if(state.pages.length <= 1) return;
+        if(!confirm("Delete this page and all its sections?")) return;
+        state.pages.splice(p,1);
+      } else if(act === "up" && p>0){
+        [state.pages[p-1], state.pages[p]] = [state.pages[p], state.pages[p-1]];
+      } else if(act === "down" && p < state.pages.length-1){
+        [state.pages[p+1], state.pages[p]] = [state.pages[p], state.pages[p+1]];
+      }
+      renderEditor(); renderPreview(); scheduleAutoSave();
+      return;
+    }
+
+    if(btn.dataset.addBlock !== undefined){
+      openBlockPicker(+btn.dataset.addBlock);
+      return;
+    }
+
+    if(btn.dataset.blkAct){
+      const p = +btn.dataset.pgIdx, b = +btn.dataset.blkIdx, act = btn.dataset.blkAct;
+      if(act === "del"){
+        if(!confirm("Delete this section?")) return;
+        state.pages[p].blocks.splice(b,1);
+      } else if(act === "up" && b>0){
+        const arr = state.pages[p].blocks;
+        [arr[b-1], arr[b]] = [arr[b], arr[b-1]];
+      } else if(act === "down" && b < state.pages[p].blocks.length-1){
+        const arr = state.pages[p].blocks;
+        [arr[b+1], arr[b]] = [arr[b], arr[b+1]];
+      }
+      renderEditor(); renderPreview(); scheduleAutoSave();
+      return;
+    }
+
+    if(btn.dataset.strAct){
+      const p = +btn.dataset.pg, b = +btn.dataset.blk, act = btn.dataset.strAct;
+      const i = btn.dataset.idx !== undefined ? +btn.dataset.idx : -1;
+      const arr = state.pages[p].blocks[b].items;
+      if(act === "add"){ arr.push(""); }
+      else if(act === "del"){ arr.splice(i,1); }
+      else if(act === "up" && i>0){ [arr[i-1], arr[i]] = [arr[i], arr[i-1]]; }
+      else if(act === "down" && i < arr.length-1){ [arr[i+1], arr[i]] = [arr[i], arr[i+1]]; }
+      renderEditor(); renderPreview(); scheduleAutoSave();
+      return;
+    }
+
+    if(btn.dataset.eduAct){
+      const p = +btn.dataset.pg, b = +btn.dataset.blk, act = btn.dataset.eduAct;
+      const i = btn.dataset.idx !== undefined ? +btn.dataset.idx : -1;
+      const arr = state.pages[p].blocks[b].items;
+      if(act === "add"){ arr.push({degree:"", institute:"", year:"", score:""}); }
+      else if(act === "del"){ arr.splice(i,1); }
+      else if(act === "up" && i>0){ [arr[i-1], arr[i]] = [arr[i], arr[i-1]]; }
+      else if(act === "down" && i < arr.length-1){ [arr[i+1], arr[i]] = [arr[i], arr[i+1]]; }
+      renderEditor(); renderPreview(); scheduleAutoSave();
+      return;
+    }
+
+    if(btn.dataset.expAct){
+      const p = +btn.dataset.pg, b = +btn.dataset.blk, act = btn.dataset.expAct;
+      const i = btn.dataset.idx !== undefined ? +btn.dataset.idx : -1;
+      const arr = state.pages[p].blocks[b].items;
+      if(act === "add"){ arr.push({company:"", role:"", project:"", location:"", duration:"", points:[]}); }
+      else if(act === "del"){ arr.splice(i,1); }
+      else if(act === "up" && i>0){ [arr[i-1], arr[i]] = [arr[i], arr[i-1]]; }
+      else if(act === "down" && i < arr.length-1){ [arr[i+1], arr[i]] = [arr[i], arr[i+1]]; }
+      renderEditor(); renderPreview(); scheduleAutoSave();
+      return;
+    }
+
+    if(btn.dataset.expPtAct){
+      const p = +btn.dataset.pg, b = +btn.dataset.blk, i = +btn.dataset.idx, act = btn.dataset.expPtAct;
+      const pi = btn.dataset.pidx !== undefined ? +btn.dataset.pidx : -1;
+      const pts = state.pages[p].blocks[b].items[i].points;
+      if(act === "add"){ pts.push(""); }
+      else if(act === "del"){ pts.splice(pi,1); }
+      else if(act === "up" && pi>0){ [pts[pi-1], pts[pi]] = [pts[pi], pts[pi-1]]; }
+      else if(act === "down" && pi < pts.length-1){ [pts[pi+1], pts[pi]] = [pts[pi], pts[pi+1]]; }
+      renderEditor(); renderPreview(); scheduleAutoSave();
+      return;
+    }
+
+    if(btn.dataset.perAct){
+      const p = +btn.dataset.pg, b = +btn.dataset.blk, act = btn.dataset.perAct;
+      const i = btn.dataset.idx !== undefined ? +btn.dataset.idx : -1;
+      const arr = state.pages[p].blocks[b].items;
+      if(act === "add"){ arr.push({label:"", value:""}); }
+      else if(act === "del"){ arr.splice(i,1); }
+      else if(act === "up" && i>0){ [arr[i-1], arr[i]] = [arr[i], arr[i-1]]; }
+      else if(act === "down" && i < arr.length-1){ [arr[i+1], arr[i]] = [arr[i], arr[i+1]]; }
+      renderEditor(); renderPreview(); scheduleAutoSave();
+      return;
+    }
+  });
+
+  /* ============================================================
+     BLOCK PICKER
+     ============================================================ */
+  function openBlockPicker(pIdx){
+    const choice = window.prompt(
+      "Choose section type to add:\n\n" +
+      "1 = Skills / Bullet List\n" +
+      "2 = Education\n" +
+      "3 = Experience\n" +
+      "4 = Personal Details\n" +
+      "5 = Custom / Plain Text List\n\n" +
+      "Enter a number:",
+      "1"
+    );
+    if(!choice) return;
+    const map = { "1":"skills", "2":"education", "3":"experience", "4":"personal", "5":"custom" };
+    const type = map[choice.trim()];
+    if(!type){ toast("Invalid choice"); return; }
+    const titles = {
+      skills:"CORE SKILLS", education:"EDUCATION",
+      experience:"PROFESSIONAL EXPERIENCE", personal:"PERSONAL DETAILS", custom:"CUSTOM SECTION"
+    };
+    const block = { id:uid(), type, title: titles[type], items: [] };
+    if(type === "skills" || type === "custom") block.items = [""];
+    if(type === "education") block.items = [{degree:"", institute:"", year:"", score:""}];
+    if(type === "experience") block.items = [{company:"", role:"", project:"", location:"", duration:"", points:[""]}];
+    if(type === "personal") block.items = [{label:"", value:""}];
+    state.pages[pIdx].blocks.push(block);
+    renderEditor(); renderPreview(); scheduleAutoSave();
+    toast("Section added");
+  }
+
+  /* ============================================================
+     ADD PAGE
+     ============================================================ */
+  $("btnAddPage").addEventListener("click", ()=>{
+    state.pages.push({ id:uid(), blocks: [] });
+    renderEditor(); renderPreview(); scheduleAutoSave();
+    toast("New page added");
+  });
+
+  /* ============================================================
+     PREVIEW RENDERING
+     ============================================================ */
+  function renderPreview(){
+    if(!state) return;
+    const inner = $("previewInner");
+    inner.innerHTML = "";
+
+    state.pages.forEach((page, pIdx)=>{
+      const pageEl = document.createElement("div");
+      pageEl.className = "resume-page";
+
+      const shell = document.createElement("div");
+      shell.className = "page-shell";
+
+      if(pIdx === 0){
+        const hero = document.createElement("div");
+        hero.className = "r-hero";
+
+        // Left block: name / title / summary
+        const left = document.createElement("div");
+        left.innerHTML = `
+          <h1>${escapeText(state.meta.name || "")}</h1>
+          <p class="headline">${escapeText(state.meta.title || "")}</p>
+          ${state.meta.summary ? `<p class="intro">${escapeText(state.meta.summary)}</p>` : ""}
+        `;
+
+        // Right block: photo
+        const right = document.createElement("div");
+        right.className = "r-photo-wrap";
+        if(photoData){
+          right.innerHTML = `
+            <div class="r-photo-frame"><img src="${photoData}" alt="Profile photo" /></div>
+            <div class="r-photo-name">${escapeText(state.meta.name || "")}</div>
+          `;
+        } else {
+          right.innerHTML = `
+            <div class="r-photo-frame"><span class="r-photo-placeholder">Photo</span></div>
+            <div class="r-photo-name">${escapeText(state.meta.name || "")}</div>
+          `;
+        }
+
+        hero.appendChild(left);
+        hero.appendChild(right);
+        shell.appendChild(hero);
+
+        const contact = document.createElement("div");
+        contact.className = "r-contact";
+        contact.innerHTML = `
+          ${state.meta.phone ? `<span>${escapeText(state.meta.phone)}</span>` : ""}
+          ${state.meta.email ? `<span>${escapeText(state.meta.email)}</span>` : ""}
+        `;
+        shell.appendChild(contact);
+      } else {
+        const ih = document.createElement("div");
+        ih.className = "r-inner-head";
+        ih.innerHTML = `
+          <span class="brand">${escapeText(state.meta.name || "")}</span>
+          <span class="pg">Page ${pIdx+1} of ${state.pages.length}</span>
+        `;
+        shell.appendChild(ih);
+      }
+
+      const content = document.createElement("div");
+      content.className = "r-content";
+
+      page.blocks.forEach(block => {
+        content.appendChild(renderPreviewBlock(block));
+      });
+
+      if(pIdx === state.pages.length - 1){
+        const dec = document.createElement("div");
+        dec.className = "r-declaration";
+        dec.innerHTML = `<p><strong>Declaration:</strong> ${escapeText(state.meta.declaration || "")}</p>
+          <div class="sig">${escapeText(state.meta.name || "")}</div>`;
+        content.appendChild(dec);
+      }
+
+      shell.appendChild(content);
+      pageEl.appendChild(shell);
+
+      const foot = document.createElement("div");
+      foot.className = "r-foot";
+      foot.innerHTML = `<span class="left">${escapeText(state.meta.name || "")} — Curriculum Vitae</span>
+        <span>Page ${pIdx+1} of ${state.pages.length}</span>`;
+      pageEl.appendChild(foot);
+
+      inner.appendChild(pageEl);
+    });
+
+    requestAnimationFrame(scalePreview);
+  }
+
+  function renderPreviewBlock(block){
+    const wrap = document.createElement("div");
+    wrap.className = "r-block";
+    wrap.innerHTML = `<h2>${escapeText(block.title || "")}</h2>`;
+
+    if(block.type === "skills" || block.type === "custom"){
+      const ul = document.createElement("ul");
+      (block.items || []).forEach(it=>{
+        const li = document.createElement("li");
+        li.textContent = it;
+        ul.appendChild(li);
+      });
+      wrap.appendChild(ul);
+    } else if(block.type === "education"){
+      const tbl = document.createElement("table");
+      tbl.className = "r-edu-table";
+      const tb = document.createElement("tbody");
+      (block.items || []).forEach(e=>{
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<th>${escapeText(e.degree||"")}</th>
+          <td><strong>${escapeText(e.institute||"")}</strong><br>
+          ${escapeText(e.year||"")}${e.score ? " | " + escapeText(e.score) : ""}</td>`;
+        tb.appendChild(tr);
+      });
+      tbl.appendChild(tb);
+      wrap.appendChild(tbl);
+    } else if(block.type === "experience"){
+      (block.items || []).forEach(exp=>{
+        const job = document.createElement("article");
+        job.className = "r-job";
+        const pts = (exp.points || []).map(p=>`<li>${escapeText(p)}</li>`).join("");
+        job.innerHTML = `
+          <div class="job-heading">
+            <h3>${escapeText(exp.role||"")}${exp.company ? " — " + escapeText(exp.company) : ""}</h3>
+            <span class="job-date">${escapeText(exp.duration||"")}</span>
+          </div>
+          <p class="job-meta">${escapeText(exp.project||"")}${exp.location ? "<br>" + escapeText(exp.location) : ""}</p>
+          ${pts ? `<ul>${pts}</ul>` : ""}
+        `;
+        wrap.appendChild(job);
+      });
+    } else if(block.type === "personal"){
+      const div = document.createElement("div");
+      div.className = "r-details";
+      (block.items || []).forEach(p=>{
+        const sp = document.createElement("span");
+        sp.innerHTML = `<strong>${escapeText(p.label||"")}:</strong> ${escapeText(p.value||"")}`;
+        div.appendChild(sp);
+      });
+      wrap.appendChild(div);
+    }
+    return wrap;
+  }
+
+  function scalePreview(){
+    const wrap = $("previewWrap");
+    const inner = $("previewInner");
+    if(!wrap || !inner) return;
+    if(window.innerWidth <= 860){
+      inner.style.transform = "none";
+      wrap.style.height = "";
+      return;
+    }
+    const targetWidth = 210 * 3.7795;
+    const available = wrap.clientWidth;
+    const scale = Math.min(1, available / targetWidth);
+    inner.style.transform = `scale(${scale})`;
+    inner.style.transformOrigin = "top center";
+    const h = inner.scrollHeight;
+    wrap.style.height = (h * scale) + "px";
+  }
+  window.addEventListener("resize", scalePreview);
+
+  /* ============================================================
+     BUTTONS
+     ============================================================ */
+  $("btnSave").addEventListener("click", ()=> saveToSupabase(false));
+  $("btnReload").addEventListener("click", ()=>{
+    if(dirty && !confirm("Discard unsaved changes and reload from Supabase?")) return;
+    loadFromSupabase();
+  });
+  $("btnPrintTop").addEventListener("click", ()=>{
+    switchTab("preview");
+    setTimeout(()=> window.print(), 300);
+  });
+
+  /* ============================================================
+     BOOT
+     ============================================================ */
+  state = deepClone(DEFAULT);
+  renderEditor();
+  renderPhoto();
+  renderPreview();
+  loadFromSupabase();
+
+})();
+</script>
+</body>
+</html>
