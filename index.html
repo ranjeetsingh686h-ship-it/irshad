@@ -192,8 +192,8 @@
   /* Content container: fixed available height per A4 page */
   .r-content{
     flex:1;min-height:0;overflow:hidden;
-    padding:6mm 9mm 4mm;
-    display:flex;flex-direction:column;gap:3.5mm;
+    padding:5mm 9mm 3mm;
+    display:flex;flex-direction:column;gap:2.5mm;
   }
   .r-block{break-inside:avoid;}
   .r-block h2{
@@ -202,16 +202,16 @@
     font-weight:800;letter-spacing:.35px;text-transform:uppercase;
   }
   .r-block ul{margin:1mm 0 0;padding-left:4.5mm;}
-  .r-block li{margin:0 0 1mm;padding-left:.2mm;color:var(--body);font-size:9.3pt;}
+  .r-block li{margin:0 0 1mm;padding-left:.2mm;color:var(--body);font-size:9.1pt;}
 
-  .r-job{margin:0 0 4mm;padding:0 0 0 3mm;border-left:1.3px solid #9db4d4;break-inside:avoid;}
+  .r-job{margin:0 0 3mm;padding:0 0 0 3mm;border-left:1.3px solid #9db4d4;break-inside:avoid;}
   .r-job:last-child{margin-bottom:0;}
   .r-job .job-heading{display:flex;justify-content:space-between;align-items:baseline;gap:3mm;flex-wrap:wrap;}
   .r-job h3{font-size:9.8pt;color:#17233b;line-height:1.3;margin:0;}
   .r-job .job-date{flex:0 0 auto;color:#1761dc;font-size:8.2pt;font-weight:700;}
   .r-job .job-meta{margin:0 0 1.5mm;color:var(--muted);font-size:8.1pt;}
   .r-job ul{margin:1.5mm 0 0;padding-left:4.5mm;}
-  .r-job li{margin-bottom:1.1mm;font-size:9.3pt;}
+  .r-job li{margin-bottom:.8mm;font-size:9.1pt;}
 
   .r-edu-table{width:100%;border-collapse:collapse;font-size:8.5pt;}
   .r-edu-table th,.r-edu-table td{padding:1.5mm 1.2mm;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;}
@@ -255,13 +255,19 @@
     .app-header,.pane-editor,.status-bar,.toast,.no-print,.preview-info,#measureStage{display:none !important;}
     .app-body{display:block;height:auto;overflow:visible;}
     .pane-preview{display:block;padding:0;background:#fff;overflow:visible;}
-    .preview-scale-wrap{display:block;width:auto;}
-    .preview-scale-inner{transform:none !important;display:block;}
-    .resume-page{
-      width:210mm;height:297mm;margin:0;box-shadow:none;overflow:hidden;
-      page-break-after:always;break-after:page;position:relative;
+    .preview-scale-wrap{display:block;width:210mm;height:auto !important;overflow:visible;}
+    .preview-scale-inner{
+      transform:none !important;transform-origin:top left !important;
+      display:block;width:210mm;height:auto !important;margin:0;padding:0;
     }
-    .resume-page:last-child{page-break-after:auto;break-after:auto;}
+    #previewInner{display:block !important;width:210mm;height:auto !important;margin:0;padding:0;}
+    .resume-page{
+      display:flex;width:210mm;height:297mm;min-height:297mm;max-height:297mm;
+      margin:0;padding:0;box-shadow:none;overflow:hidden;position:relative;
+      page-break-inside:avoid;break-inside:avoid;
+    }
+    .resume-page:not(:last-child){page-break-after:always;break-after:page;}
+    .resume-page:last-child{page-break-after:auto !important;break-after:auto !important;}
     body{font-size:8.8pt;print-color-adjust:exact;-webkit-print-color-adjust:exact;}
     a{color:inherit;text-decoration:none;}
   }
@@ -1048,107 +1054,104 @@
     const stage = $("measureStage");
     stage.innerHTML = "";
 
-    // 1) Build a hidden "all blocks" container at real A4 width
-    //    for measuring each block's height (including page-1 hero if needed).
-    //    We use a fresh page shell with the same CSS classes so the
-    //    measured heights match exactly.
+    // Measure at the exact A4 width used by the final document.
     const measurement = buildMeasurementEnvironment();
     stage.appendChild(measurement.container);
 
-    // 2) Flatten all blocks from all logical pages, honoring manual breaks.
+    // Flatten logical editor pages into a continuous content stream.
+    // Experience sections are split into individual jobs so one large
+    // section cannot push all jobs onto the next page and leave page 1 empty.
     const flow = [];
     state.pages.forEach((p, pIdx)=>{
-      p.blocks.forEach(b => flow.push({ block: b, logicalPage: pIdx }));
+      p.blocks.forEach(block=>{
+        if(block.type === "experience" && Array.isArray(block.items) && block.items.length){
+          block.items.forEach((job, jobIndex)=>{
+            const piece = { ...block, items:[job], title: jobIndex === 0 ? (block.title || "PROFESSIONAL EXPERIENCE") : "" };
+            flow.push({ block:piece, logicalPage:pIdx, continuationTitle:block.title || "PROFESSIONAL EXPERIENCE", isExperiencePiece:true });
+          });
+        } else {
+          flow.push({ block, logicalPage:pIdx });
+        }
+      });
       if(p.manualBreak && pIdx < state.pages.length-1){
-        flow.push({ block: { __manualBreak: true }, logicalPage: pIdx });
+        flow.push({ block:{ __manualBreak:true }, logicalPage:pIdx });
       }
     });
 
-    // 3) Measure each block height + determine first-page header height
-    //    by measuring the hero + contact combination.
-    const heroH = measurement.heroHeight();
-    const contactH = measurement.contactHeight();
-    const firstPageHeaderH = heroH + contactH;
+    const firstPageHeaderH = measurement.heroHeight() + measurement.contactHeight();
     const innerHeaderH = measurement.innerHeaderHeight();
     const footerH = measurement.footerHeight();
-    const contentPaddingV = measurement.contentPaddingV(); // top+bottom of .r-content
+    const contentPaddingV = measurement.contentPaddingV();
     const gap = measurement.contentGap();
 
-    // measure block heights
     flow.forEach(item=>{
       if(item.block.__manualBreak){ item.height = 0; return; }
       item.height = measurement.measureBlockHeight(item.block);
+      if(item.isExperiencePiece){
+        item.heightWithTitle = measurement.measureBlockHeight({ ...item.block, title:item.continuationTitle });
+      }
     });
 
-    // 4) Pack blocks into pages.
-    //    Page 1 has less available height because of hero+contact.
-    //    Later pages use inner header height.
     const pages = [];
-    let currentPage = { blocks: [], isFirst: true };
+    let currentPage = { blocks:[], isFirst:true };
     let used = 0;
 
-    function availableFor(page){
-      const headerH = page.isFirst ? firstPageHeaderH : innerHeaderH;
-      // .resume-page is flex column: page-shell contains header + content,
-      // and footer is outside shell in page (flex column).
-      // .r-content has flex:1 so its height = A4_H - footerH - headerH - contentPaddingV
-      return A4_H - footerH - headerH - contentPaddingV;
-    }
-
+    const availableFor = page => A4_H - footerH - (page.isFirst ? firstPageHeaderH : innerHeaderH) - contentPaddingV;
     let currentAvailable = availableFor(currentPage);
 
-    function addBlockToPage(item){
-      const h = item.height;
-      const gapCost = currentPage.blocks.length > 0 ? gap : 0;
-      if(used + gapCost + h > currentAvailable && currentPage.blocks.length > 0){
-        // finalize current page, start new
-        pages.push(currentPage);
-        currentPage = { blocks: [], isFirst: false };
-        currentAvailable = availableFor(currentPage);
-        used = 0;
+    function startNextPage(){
+      if(currentPage.blocks.length) pages.push(currentPage);
+      currentPage = { blocks:[], isFirst:false };
+      currentAvailable = availableFor(currentPage);
+      used = 0;
+    }
+
+    function addFlowItem(item){
+      let needsHeading = item.isExperiencePiece && currentPage.blocks.length === 0;
+      let itemHeight = needsHeading ? item.heightWithTitle : item.height;
+      const gapCost = currentPage.blocks.length ? gap : 0;
+      if(currentPage.blocks.length && used + gapCost + itemHeight > currentAvailable){
+        startNextPage();
+        needsHeading = !!item.isExperiencePiece;
+        itemHeight = needsHeading ? item.heightWithTitle : item.height;
       }
-      const gapNow = currentPage.blocks.length > 0 ? gap : 0;
-      currentPage.blocks.push(item.block);
-      used += gapNow + h;
+
+      // If an experience continues at the top of a new page, repeat its
+      // section heading there. Within the same page, show the heading once.
+      const block = item.isExperiencePiece
+        ? { ...item.block, title:needsHeading ? item.continuationTitle : "" }
+        : item.block;
+      const actualGap = currentPage.blocks.length ? gap : 0;
+      currentPage.blocks.push(block);
+      used += actualGap + itemHeight;
     }
 
     flow.forEach(item=>{
       if(item.block.__manualBreak){
-        // force new page (but avoid empty page)
-        if(currentPage.blocks.length > 0){
-          pages.push(currentPage);
-          currentPage = { blocks: [], isFirst: false };
-          currentAvailable = availableFor(currentPage);
-          used = 0;
-        }
+        if(currentPage.blocks.length) startNextPage();
         return;
       }
-      addBlockToPage(item);
+      addFlowItem(item);
     });
-    // push final page only if it has blocks OR it's the only page
-    if(currentPage.blocks.length > 0 || pages.length === 0){
-      pages.push(currentPage);
-    }
 
-    // 5) Render final pages
-    pages.forEach((pg, idx) => {
-      const isFirst = pg.isFirst;
-      const isLast = idx === pages.length - 1;
+    if(currentPage.blocks.length || pages.length === 0) pages.push(currentPage);
+
+    // Put the declaration with the final content and avoid creating a mostly
+    // empty signature-only page. The page builder includes it on the last page.
+    pages.forEach((pg, idx)=>{
       const pageEl = buildResumePage({
-        isFirst, isLast,
-        blocks: pg.blocks,
-        pageNo: idx + 1,
-        totalPages: pages.length
+        isFirst:pg.isFirst,
+        isLast:idx === pages.length-1,
+        blocks:pg.blocks,
+        pageNo:idx+1,
+        totalPages:pages.length
       });
       inner.appendChild(pageEl);
     });
 
     paginationInfo.pages = pages.length;
-    $("previewInfo").textContent = `Preview — ${pages.length} A4 page${pages.length>1?"s":""} (auto-paginated, full content)`;
-
-    // cleanup stage
+    $("previewInfo").textContent = `Preview — ${pages.length} A4 page${pages.length>1?"s":""} (auto-paginated, balanced content)`;
     stage.innerHTML = "";
-
     requestAnimationFrame(scalePreview);
   }
 
@@ -1215,11 +1218,11 @@
     }
     function contentPaddingV(){
       // .r-content has padding 6mm top + 4mm bottom = 10mm total, convert to px
-      return 10 * (96/25.4);
+      return 8 * (96/25.4);
     }
     function contentGap(){
       // .r-content gap: 3.5mm
-      return 3.5 * (96/25.4);
+      return 2.5 * (96/25.4);
     }
     function measureBlockHeight(block){
       const wrap = renderPreviewBlock(block);
@@ -1306,7 +1309,11 @@
   function renderPreviewBlock(block){
     const wrap = document.createElement("div");
     wrap.className = "r-block";
-    wrap.innerHTML = `<h2>${escapeText(block.title || "")}</h2>`;
+    if(block.title) {
+      const heading = document.createElement("h2");
+      heading.textContent = block.title;
+      wrap.appendChild(heading);
+    }
 
     if(block.type === "skills" || block.type === "custom"){
       const ul = document.createElement("ul");
@@ -1390,21 +1397,59 @@
     if(dirty && !confirm("Discard unsaved changes and reload from Supabase?")) return;
     loadFromSupabase();
   });
-  $("btnPrintTop").addEventListener("click", ()=>{
-    switchTab("preview");
-    // wait for pagination render to settle before printing
-    setTimeout(()=> {
-      if(typeof renderPreview === "function") renderPreview();
-      setTimeout(()=> window.print(), 350);
-    }, 200);
-  });
+  let printInProgress = false;
 
-  // Ensure print is clean: always re-run pagination just before print
-  window.addEventListener("beforeprint", function(){
-    // If preview hasn't been rendered yet, render it
-    if(!$("previewInner").children.length){
-      renderPreview();
+  async function prepareAndPrint(){
+    if(printInProgress) return;
+    printInProgress = true;
+    const button = $("btnPrintTop");
+    const originalLabel = button.textContent;
+    button.disabled = true;
+    button.textContent = "Preparing PDF…";
+
+    try {
+      // Always rebuild pagination from the latest editor data before printing.
+      switchTab("preview");
+      await renderPreview();
+
+      // Wait for web fonts, profile photo, layout and paint to finish.
+      if(document.fonts && document.fonts.ready) {
+        try { await document.fonts.ready; } catch(e) {}
+      }
+      const images = Array.from($("previewInner").querySelectorAll("img"));
+      await Promise.all(images.map(img => {
+        if(img.complete) return Promise.resolve();
+        return new Promise(resolve => {
+          img.onload = resolve;
+          img.onerror = resolve;
+          setTimeout(resolve, 4000);
+        });
+      }));
+
+      await new Promise(resolve => requestAnimationFrame(() =>
+        requestAnimationFrame(resolve)
+      ));
+
+      // Print layout must not inherit the screen-preview's scaled wrapper height.
+      $("previewWrap").style.height = "auto";
+      $("previewInner").style.transform = "none";
+      window.print();
+    } catch(err) {
+      console.error("PDF preparation failed:", err);
+      toast("Could not prepare the PDF. Please try again.", 3200);
+    } finally {
+      button.disabled = false;
+      button.textContent = originalLabel;
+      printInProgress = false;
     }
+  }
+
+  $("btnPrintTop").addEventListener("click", prepareAndPrint);
+
+  // Restore screen-preview sizing after the browser's print dialog closes.
+  window.addEventListener("afterprint", () => {
+    $("previewWrap").style.height = "";
+    scalePreview();
   });
 
   /* ============================================================
